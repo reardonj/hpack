@@ -87,13 +87,17 @@ private[http4s] final class HuffmanDecoder(root: Node) {
       i += 1
     }
 
+    // Complete processing after the last byte is parsed
     var break = false
     while (!break && bits > 0) {
       val c = (current << (8 - bits)) & 0xff;
-      node = node.children(c);
-      if (node.isTerminal() && node.bits <= bits) {
-        bits -= node.bits;
-        baos.write(node.symbol);
+      val next = node.children(c);
+      if (next.isTerminal() && next.bits <= bits) {
+        if (next.symbol == HpackUtil.HUFFMAN_EOS) {
+          throw EOS_DECODED;
+        }
+        bits -= next.bits;
+        baos.write(next.symbol);
         node = root;
       } else {
         break = true;
@@ -103,8 +107,10 @@ private[http4s] final class HuffmanDecoder(root: Node) {
     // Section 5.2. String Literal Representation
     // Padding not corresponding to the most significant bits of the code
     // for the EOS symbol (0xFF) MUST be treated as a decoding error.
+    // A non-root node means at least eight bits of the unfinished code
+    // have already been consumed, so the padding is too long.
     val mask = (1 << bits) - 1;
-    if ((current & mask) != mask) {
+    if (node != root || (current & mask) != mask) {
       throw INVALID_PADDING;
     }
 

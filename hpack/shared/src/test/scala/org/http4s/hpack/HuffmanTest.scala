@@ -78,6 +78,14 @@ class HuffmanTest {
     for (i <- 0 until 4)
       buf(i) = 0xff.toByte
     Huffman.DECODER.decode(buf)
+    ()
+  }
+
+  @Test(expected = classOf[IOException])
+  def testDecodeEOSAfterSymbols(): Unit = {
+    val buf = Array[Byte](0x00, 0x3f, 0xff.toByte, 0xff.toByte, 0xff.toByte)
+    Huffman.DECODER.decode(buf)
+    ()
   }
 
   @Test(expected = classOf[IOException])
@@ -87,9 +95,10 @@ class HuffmanTest {
     buf(0) = 0x00 // '0', invalid padding
 
     Huffman.DECODER.decode(buf)
+    ()
   }
 
-  @Test // (expected = IOException.class) TODO(jpinner) fix me @throws[IOException]
+  @Test(expected = classOf[IOException])
   def testDecodeExtraPadding(): Unit = {
     val buf = new Array[Byte](2)
     buf(0) = 0x0f // '1', 'EOS'
@@ -97,6 +106,7 @@ class HuffmanTest {
     buf(1) = 0xff.toByte // 'EOS'
 
     Huffman.DECODER.decode(buf)
+    ()
   }
 
   @throws[IOException]
